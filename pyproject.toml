@@ -23,8 +23,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/xzheteng/icloud-photo-export-local"
-Issues = "https://github.com/xzheteng/icloud-photo-export-local/issues"
+Homepage = "https://github.com/sb-baidu-886/icloud-photo-export-local"
+Issues = "https://github.com/sb-baidu-886/icloud-photo-export-local/issues"
 
 [project.scripts]
 icloud-photo-export-local = "icloud_photo_export:main"
