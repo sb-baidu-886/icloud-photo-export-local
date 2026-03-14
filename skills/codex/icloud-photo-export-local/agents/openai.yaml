@@ -1,0 +1,3 @@
+interface:
+  display_name: "iCloud Photo Export Local"
+  short_description: "Export Apple Photos originals locally"

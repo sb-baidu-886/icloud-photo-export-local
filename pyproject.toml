@@ -28,3 +28,4 @@ Issues = "https://github.com/sb-baidu-886/icloud-photo-export-local/issues"
 
 [project.scripts]
 icloud-photo-export-local = "icloud_photo_export:main"
+icloud-photo-export-local-mcp = "icloud_photo_export_mcp:main"

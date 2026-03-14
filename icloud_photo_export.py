@@ -16,6 +16,7 @@ PHOTOS_APP_NAME = "Photos"
 PHOTOS_BUNDLE_ID = "com.apple.Photos"
 PHOTOS_APP_PATH = pathlib.Path("/System/Applications/Photos.app")
 PHOTOS_SDEF_PATH = PHOTOS_APP_PATH / "Contents" / "Resources" / "Photos.sdef"
+APP_VERSION = "1.0.0"
 MANIFEST_FILENAME = ".icloud-photo-export-local-manifest.json"
 KNOWN_TOP_LEVEL_COMMANDS = {"doctor", "albums", "library", "wizard"}
 
@@ -477,7 +478,7 @@ def add_shared_export_args(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def build_v2_parser() -> argparse.ArgumentParser:
+def build_main_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="icloud-photo-export-local",
         description="Export originals from macOS Photos albums or the full library.",
@@ -614,7 +615,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         parser = build_legacy_album_parser()
         args = parser.parse_args(args_list)
     else:
-        parser = build_v2_parser()
+        parser = build_main_parser()
         args = parser.parse_args(args_list)
         if not getattr(args, "command", None):
             parser.error("a command is required")

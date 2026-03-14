@@ -2,8 +2,11 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.icloud-photo-export-manifest.json
+.icloud-photo-export-local-manifest.json
 exports/
 dist/
 build/
 *.egg-info/
+task_plan.md
+findings.md
+progress.md

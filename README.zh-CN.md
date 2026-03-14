@@ -1,298 +1,164 @@
 # icloud-photo-export-local
 
-一个本地优先的 macOS 命令行工具，用来把 Apple Photos / iCloud Photos 里的原图和原视频导出到你自己的电脑。
+一个本地优先的工具集合，用来在 macOS 上把 Apple Photos / iCloud Photos 中的原图和原视频导出到本机。
 
 [English README](README.md) | [隐私说明](PRIVACY.md) | [MIT 许可证](LICENSE)
 
-## 项目定位
+## 这个仓库现在包含什么
 
-这个工具解决的是一个很具体的问题：
+它已经不只是一个单脚本，而是三种可用形态：
 
-- 你已经在 Mac 上登录了自己的 iCloud Photos
-- 你想按相册导出，或者把整个照片库完整搬下来
-- 你不想依赖网页手工下载
-- 你希望导出可以断点续跑
-- 你希望工具足够透明，别人也能放心使用
+1. 一个 Python CLI，用于本地相册导出、分批导出和整库快照导出
+2. 一个本地 stdio MCP server，可供 Codex 和 Claude Code 调用
+3. 一套给 Codex 和 Claude Code 用的 Skill / 命令包资产
 
-它不调用私有 iCloud API，也不做网页爬取，而是通过 macOS `照片/Photos` 应用自带的自动化接口来完成导出。
+这三种形态都共享同一条底层路径：操作当前这台 Mac 上当前 `Photos` 照片库。
 
-## 核心特性
+## 为什么要做这个
 
-- 默认就是交互式向导
-- `doctor` 环境检查
-- `albums list` 相册枚举
-- 单相册导出
-- 分批相册导出
-- 全库快照导出
-- 断点续跑
-- 自动推荐导出路径
-- 无内置遥测、无分析、无远程上传
+Apple 给了用户不错的图形界面，但没有提供一个官方的一键 CLI，来做“可控、可续跑、可审计”的本地导出。这个项目的定位，就是补上这一块，同时坚持：
 
-## 它是怎么工作的
+- 不用私有 iCloud API
+- 不做网页爬取
+- 不依赖无头浏览器
+- 不引入远程云端同步服务
 
-整个流程都发生在本机：
+这样项目更容易让别人看懂，也更适合个人备份、迁移、搬家这类场景。
 
-1. 工具通过 AppleScript / JXA 调用本机 `Photos`
-2. 读取当前照片库中的相册名或媒体元数据
-3. 把原始文件导出到你指定的目录
-4. 如果是可续跑模式，会在输出目录里写一个本地 manifest
-
-也就是说：
-
-- 不会直接登录 iCloud 网页
-- 不会把照片元数据上传到远端
-- 不会偷偷跑网络同步服务
-
-## 适用条件
+## 兼容性
 
 - 仅支持 macOS
 - 必须有本机 `Photos`
-- 目标 iCloud 账号必须已经登录在这台 Mac 的 `Photos` 里
-- 第一次使用时，需要 macOS Automation 授权
-- 建议第一次先运行 `icloud-photo-export-local doctor`
+- 目标 iCloud 账号必须已经登录在 `Photos` 中
+- 需要给运行命令的终端或应用授权，让它可以控制 `Photos`
 
-## 安装
-
-### 推荐方式：无依赖安装
-
-```bash
-sh scripts/install.sh
-```
-
-默认会安装到：
-
-```bash
-~/.local/bin/icloud-photo-export-local
-```
-
-### 指定安装前缀
-
-```bash
-PREFIX=/tmp/icloud-photo-export-demo sh scripts/install.sh
-```
-
-### 可选：用 pip 安装
-
-如果你的 Python 环境已经带了 `setuptools`，也可以：
-
-```bash
-python3 -m pip install .
-```
+如果开启了“优化 Mac 储存空间”，导出时 `Photos` 可能要先把原件从 iCloud 下载回来。
 
 ## 快速开始
 
-### 1. 直接运行向导
+### 只安装 Python CLI
 
 ```bash
+sh scripts/install.sh
+icloud-photo-export-local doctor
 icloud-photo-export-local
 ```
 
-默认会进入交互式向导，依次帮你做：
+### 安装 Codex 集成
 
-- 环境体检
-- 选择导出源：相册 or 全库
-- 选择一次性导出 or 分批导出
-- 推荐导出路径
-- 选择先 dry-run 还是直接执行
+```bash
+sh scripts/setup-codex.sh
+```
 
-### 2. 手动检查环境
+这个脚本会安装：
+
+- CLI
+- 本地 MCP server
+- Codex skill
+- Codex MCP 注册
+
+### 安装 Claude Code 集成
+
+```bash
+sh scripts/setup-claude-code.sh
+```
+
+这个脚本会安装：
+
+- CLI
+- 本地 MCP server
+- Claude skill
+- Claude 命令包
+- Claude MCP 注册
+
+### Codex 和 Claude Code 一起装
+
+```bash
+sh scripts/setup-all.sh
+```
+
+## Python CLI 亮点
+
+- 默认就是交互式向导
+- `doctor` 环境检查
+- 相册枚举与过滤
+- 单相册导出
+- 可续跑的相册分批导出
+- 可续跑的整库快照导出
+- 自动推荐输出路径，包括外置硬盘
+
+示例命令：
 
 ```bash
 icloud-photo-export-local doctor
-```
-
-### 3. 查看当前相册
-
-```bash
-icloud-photo-export-local albums list
 icloud-photo-export-local albums list --match 2025
-```
-
-## 常见用法
-
-### 导出单个相册
-
-```bash
 icloud-photo-export-local albums export --album "2025-01"
-```
-
-### 导出到自定义目录
-
-```bash
-icloud-photo-export-local albums export \
-  --album "2025-01" \
-  --out ~/Downloads/exports/2025-01
-```
-
-### 按批次导出相册
-
-```bash
-icloud-photo-export-local albums export \
-  --album "2025-01" \
-  --batch-size 100
-```
-
-### 只看计划，不实际导出
-
-```bash
-icloud-photo-export-local "2025-01" --dry-run
-```
-
-### 导出整个照片库快照
-
-```bash
-icloud-photo-export-local library export
-```
-
-### 分批导出整个照片库
-
-```bash
+icloud-photo-export-local albums export --album "2025-01" --batch-size 100
 icloud-photo-export-local library export --batch-size 250
 ```
 
-### 只检查前 N 条做 dry-run
+完整 CLI 文档：
+
+- [docs/python-cli/README.md](docs/python-cli/README.md)
+- [docs/python-cli/README.zh-CN.md](docs/python-cli/README.zh-CN.md)
+
+## MCP server 亮点
+
+本地 MCP 命令是：
 
 ```bash
-icloud-photo-export-local library export --limit 20 --dry-run
+icloud-photo-export-local-mcp
 ```
 
-## 命令说明
+它提供这些工具：
 
-### `wizard`
+- `doctor`
+- `albums_list`
+- `plan_album_export`
+- `export_album`
+- `plan_library_export`
+- `export_library`
+
+手动注册方式：
 
 ```bash
-icloud-photo-export-local wizard
+codex mcp add icloud-photo-export-local -- ~/.local/bin/icloud-photo-export-local-mcp
+claude mcp add --scope user icloud-photo-export-local -- ~/.local/bin/icloud-photo-export-local-mcp
 ```
 
-启动交互式向导。不带参数直接运行命令时，默认就是它。
+完整 MCP 文档：
 
-### `doctor`
+- [docs/mcp/README.md](docs/mcp/README.md)
+- [docs/mcp/README.zh-CN.md](docs/mcp/README.zh-CN.md)
 
-```bash
-icloud-photo-export-local doctor
-```
+## Skills 与集成
 
-会检查：
+仓库中包含：
 
-- 当前平台
-- macOS 版本
-- `Photos` 是否存在
-- Photos 的脚本字典是否存在
-- `osascript` 是否可用
-- 当前用户目录下可用磁盘空间
-- Automation 授权提醒
+- `skills/codex/` 下的 Codex skill 包
+- `skills/claude-code/skills/` 下的 Claude skill
+- `skills/claude-code/commands/` 下的 Claude 命令包
 
-### `albums list`
+Claude 命令包提供这些快捷入口：
 
-```bash
-icloud-photo-export-local albums list
-icloud-photo-export-local albums list --match travel
-```
+- `/icloud-photo-export-local:doctor`
+- `/icloud-photo-export-local:list-albums`
+- `/icloud-photo-export-local:export-album`
+- `/icloud-photo-export-local:library-snapshot`
 
-列出当前照片库里的相册名。
+完整集成文档：
 
-### `albums export`
+- [docs/integrations/README.md](docs/integrations/README.md)
+- [docs/integrations/README.zh-CN.md](docs/integrations/README.zh-CN.md)
 
-```bash
-icloud-photo-export-local albums export --album "2025-01"
-```
+## 安全与隐私
 
-常用参数：
+- 这个工具操作的是当前这台 Mac 上当前打开的 Photos 照片库
+- 它不会直接登录 iCloud 网页
+- 它不包含内置遥测或分析
+- 它不会把照片或媒体元数据上传到远端服务
 
-- `--out <path>`：指定输出目录
-- `--batch-size <n>`：本次只导出 N 个新的媒体项
-- `--limit <n>`：只检查前 N 个媒体项
-- `--dry-run`：只看计划，不真正导出
-- `--force`：允许在已有内容的目录中导出
-- `--no-open`：不自动打开 `Photos`
-
-### `library export`
-
-```bash
-icloud-photo-export-local library export
-```
-
-常用参数：
-
-- `--out <path>`：指定输出目录
-- `--batch-size <n>`：本次只导出 N 个新的媒体项
-- `--limit <n>`：只检查前 N 个媒体项
-- `--dry-run`：只看计划，不真正导出
-- `--force`：允许在已有内容但没有 manifest 的目录中开始导出
-- `--json`：输出机器可读的 JSON 摘要
-- `--no-open`：不自动打开 `Photos`
-
-## 断点续跑
-
-可续跑模式会在输出目录里生成：
-
-```bash
-.icloud-photo-export-local-manifest.json
-```
-
-这个 manifest 会记录：
-
-- 导出模式
-- 已完成的媒体项 ID
-- 已完成的年月分桶
-
-下次使用相同命令和相同输出目录时，工具会自动跳过已经完成的内容。
-
-## 输出目录结构
-
-全库导出默认会按 `年/月` 分目录：
-
-```text
-Library Snapshot 2026-03-14/
-  2024/
-    12/
-  2025/
-    01/
-  unknown-date/
-```
-
-相册的分批导出也会采用 `年/月` 分桶，避免文件名冲突。
-
-## 安全与注意事项
-
-- 这个工具操作的是当前这台 Mac 上当前照片库的内容
-- 如果开启了“优化 Mac 储存空间”，导出时 `Photos` 可能要先从 iCloud 下载原件
-- 全库导出很占空间，建议优先导出到外置硬盘
-- 向导会推荐路径，但你还是应该在真正开始前确认一次
-- 不要把导出的照片目录和 manifest 提交到 Git 仓库
-
-## 隐私
-
-这个项目是本地优先的，设计目标就是“可检查、可理解、可放心使用”。  
-详细说明见 [PRIVACY.md](PRIVACY.md)。
-
-简版结论：
-
-- 没有内置联网请求
-- 没有遥测
-- 没有分析上报
-- 没有远程上传
-
-## 常见问题
-
-### 工具不能控制 Photos
-
-检查：
-
-- `系统设置 > 隐私与安全性 > 自动化`
-- 你使用的终端是否已被允许控制 `Photos`
-
-### `doctor` 提示磁盘空间不足
-
-先换一个空间更大的目标目录，最好是外置硬盘，再开始全库导出。
-
-### 导出很慢
-
-如果开启了“优化 Mac 储存空间”，很多原件可能需要先从 iCloud 下载到本机，再导出。
-
-### 上一次中断了怎么办
-
-用相同命令和相同输出目录重新运行。如果 manifest 还在，工具会继续跳过已完成部分。
+完整隐私模型见 [PRIVACY.md](PRIVACY.md)。
 
 ## 开发
 
@@ -302,6 +168,8 @@ Library Snapshot 2026-03-14/
 python3 -m unittest discover -s tests
 ```
 
-## 许可证
+从源码安装：
 
-MIT，见 [LICENSE](LICENSE)。
+```bash
+python3 -m pip install .
+```
