@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+        python-version:
+          - "3.10"
+          - "3.12"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package from source
+        run: python -m pip install .
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests
+
+      - name: Run Python syntax checks
+        run: >
+          python -m py_compile
+          icloud_photo_export.py
+          icloud_photo_export_mcp.py
+          integration_helpers.py
+          tests/test_icloud_photo_export.py
+          tests/test_icloud_photo_export_mcp.py
+          tests/test_integration_helpers.py
+
+      - name: Validate shell scripts
+        run: sh -n scripts/install.sh scripts/setup-codex.sh scripts/setup-claude-code.sh scripts/setup-all.sh
+
+  install-smoke:
+    name: Install Smoke Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install wrappers into a temp prefix
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PREFIX="$(mktemp -d)"
+          sh scripts/install.sh
+          test -x "$PREFIX/bin/icloud-photo-export-local"
+          test -x "$PREFIX/bin/icloud-photo-export-local-mcp"
+          "$PREFIX/bin/icloud-photo-export-local" --help >/dev/null
+          "$PREFIX/bin/icloud-photo-export-local-mcp" </dev/null >/dev/null

@@ -1,42 +1,42 @@
 # icloud-photo-export-local
 
+[![CI](https://img.shields.io/github/actions/workflow/status/sb-baidu-886/icloud-photo-export-local/ci.yml?branch=main&label=ci)](https://github.com/sb-baidu-886/icloud-photo-export-local/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/sb-baidu-886/icloud-photo-export-local?display_name=tag)](https://github.com/sb-baidu-886/icloud-photo-export-local/releases)
+[![License](https://img.shields.io/github/license/sb-baidu-886/icloud-photo-export-local)](LICENSE)
+
 Local-first tooling for exporting original files from Apple Photos and iCloud Photos on macOS.
 
-[简体中文说明](README.zh-CN.md) | [Privacy](PRIVACY.md) | [MIT License](LICENSE)
+[简体中文说明](README.zh-CN.md) | [Privacy](PRIVACY.md) | [Release Notes](https://github.com/sb-baidu-886/icloud-photo-export-local/releases) | [MIT License](LICENSE)
 
-## What this repo includes
+## Why this project exists
 
-This project is now more than a single script. It ships three usable surfaces:
-
-1. A Python CLI for local album export, batch export, and full-library snapshot export
-2. A local stdio MCP server for Codex and Claude Code
-3. Skill and command-pack assets for Codex and Claude Code
-
-All three are local-first and use the same underlying automation path: the current macOS `Photos` app on the current Mac.
-
-## Why this exists
-
-Apple gives users a good GUI for browsing iCloud Photos, but there is no official first-party CLI for controlled, resumable local export. This repo fills that gap by staying on the local Mac instead of relying on:
+Apple gives users a strong GUI for browsing iCloud Photos, but there is no official first-party CLI for controlled, resumable, local export. This repo fills that gap without relying on:
 
 - private iCloud APIs
 - browser scraping
 - headless web automation
 - remote cloud sync services
 
-That makes the project easier to inspect, safer to share, and more realistic for personal backup or migration workflows.
+Everything stays on the local Mac and goes through the current `Photos` library.
 
-## Compatibility
+## What you get
 
-- macOS only
-- requires the local `Photos` app
-- requires the target iCloud account to already be signed into `Photos`
-- requires macOS Automation permission for the app or terminal that runs the command
+- a Python CLI for album export, batch export, and full-library snapshot export
+- a local stdio MCP server for Codex and Claude Code
+- Codex and Claude Code skill assets for agent-friendly workflows
+- bilingual documentation for CLI, MCP, and integrations
 
-If `Optimize Mac Storage` is enabled, `Photos` may need to download originals before exports complete.
+## Choose your mode
 
-## Quick start
+| Mode | Best for | Main entrypoint |
+| --- | --- | --- |
+| Python CLI | Direct terminal use, guided local export, resumable backups | `icloud-photo-export-local` |
+| MCP server | Letting Codex or Claude Code inspect albums and trigger exports | `icloud-photo-export-local-mcp` |
+| Skills / commands | Teaching agents the safe workflow and adding shortcuts | `skills/codex/` and `skills/claude-code/` |
 
-### Python CLI only
+## Quick install
+
+### CLI only
 
 ```bash
 sh scripts/install.sh
@@ -50,67 +50,85 @@ icloud-photo-export-local
 sh scripts/setup-codex.sh
 ```
 
-This installs:
-
-- the CLI
-- the local MCP server
-- the Codex skill
-- the Codex MCP registration
-
 ### Claude Code integration
 
 ```bash
 sh scripts/setup-claude-code.sh
 ```
 
-This installs:
-
-- the CLI
-- the local MCP server
-- the Claude skill
-- the Claude command pack
-- the Claude MCP registration
-
-### Set up both Codex and Claude Code
+### Install everything
 
 ```bash
 sh scripts/setup-all.sh
 ```
 
-## Python CLI highlights
+## Typical workflows
 
-- interactive wizard by default
-- `doctor` environment checks
-- album listing and filtering
-- single-album export
-- resumable batch album export
-- resumable full-library snapshot export
-- recommended output paths, including external drives when available
-
-Example commands:
+### Check whether the Mac is ready
 
 ```bash
 icloud-photo-export-local doctor
+```
+
+### Find albums
+
+```bash
+icloud-photo-export-local albums list
 icloud-photo-export-local albums list --match 2025
+```
+
+### Export a single album
+
+```bash
 icloud-photo-export-local albums export --album "2025-01"
+```
+
+### Export in resumable batches
+
+```bash
 icloud-photo-export-local albums export --album "2025-01" --batch-size 100
 icloud-photo-export-local library export --batch-size 250
 ```
 
-Full CLI guide:
+## What makes it trustworthy
 
-- [docs/python-cli/README.md](docs/python-cli/README.md)
-- [docs/python-cli/README.zh-CN.md](docs/python-cli/README.zh-CN.md)
+- local-first by design
+- no direct iCloud login flow in the tool
+- no built-in telemetry or analytics
+- no photo or metadata upload to a remote service
+- uses the local macOS `Photos` automation path instead of undocumented cloud APIs
 
-## MCP server highlights
+See [PRIVACY.md](PRIVACY.md) for the full privacy model.
 
-The local MCP server command is:
+## Compatibility
 
-```bash
-icloud-photo-export-local-mcp
-```
+- macOS only
+- requires the local `Photos` app
+- requires the target iCloud account to already be signed into `Photos`
+- requires macOS Automation permission for the app or terminal that runs the command
 
-It exposes these tools:
+If `Optimize Mac Storage` is enabled, `Photos` may need time to download originals before exports complete.
+
+## Documentation map
+
+### Start here
+
+- [Python CLI guide](docs/python-cli/README.md)
+- [Python CLI guide, Chinese](docs/python-cli/README.zh-CN.md)
+- [MCP guide](docs/mcp/README.md)
+- [MCP guide, Chinese](docs/mcp/README.zh-CN.md)
+- [Integrations guide](docs/integrations/README.md)
+- [Integrations guide, Chinese](docs/integrations/README.zh-CN.md)
+
+### Repo assets
+
+- [Codex skill](skills/codex/icloud-photo-export-local/SKILL.md)
+- [Claude Code skill](skills/claude-code/skills/icloud-photo-export-local/SKILL.md)
+- [Claude Code command pack](skills/claude-code/commands/icloud-photo-export-local)
+
+## Agent integrations
+
+The local MCP server exposes:
 
 - `doctor`
 - `albums_list`
@@ -126,39 +144,12 @@ codex mcp add icloud-photo-export-local -- ~/.local/bin/icloud-photo-export-loca
 claude mcp add --scope user icloud-photo-export-local -- ~/.local/bin/icloud-photo-export-local-mcp
 ```
 
-Full MCP guide:
-
-- [docs/mcp/README.md](docs/mcp/README.md)
-- [docs/mcp/README.zh-CN.md](docs/mcp/README.zh-CN.md)
-
-## Skills and integrations
-
-This repo includes:
-
-- a Codex skill pack under `skills/codex/`
-- a Claude Code skill under `skills/claude-code/skills/`
-- a Claude Code command pack under `skills/claude-code/commands/`
-
-The Claude command pack provides shortcuts such as:
+Claude Code command shortcuts include:
 
 - `/icloud-photo-export-local:doctor`
 - `/icloud-photo-export-local:list-albums`
 - `/icloud-photo-export-local:export-album`
 - `/icloud-photo-export-local:library-snapshot`
-
-Full integration guide:
-
-- [docs/integrations/README.md](docs/integrations/README.md)
-- [docs/integrations/README.zh-CN.md](docs/integrations/README.zh-CN.md)
-
-## Safety and privacy
-
-- this tool operates on the currently open Photos library on the current Mac
-- it does not log in to iCloud directly
-- it does not ship built-in telemetry or analytics
-- it does not upload photos or media metadata to a remote service
-
-See [PRIVACY.md](PRIVACY.md) for the full privacy model.
 
 ## Development
 

@@ -1,42 +1,42 @@
 # icloud-photo-export-local
 
+[![CI](https://img.shields.io/github/actions/workflow/status/sb-baidu-886/icloud-photo-export-local/ci.yml?branch=main&label=ci)](https://github.com/sb-baidu-886/icloud-photo-export-local/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/sb-baidu-886/icloud-photo-export-local?display_name=tag)](https://github.com/sb-baidu-886/icloud-photo-export-local/releases)
+[![License](https://img.shields.io/github/license/sb-baidu-886/icloud-photo-export-local)](LICENSE)
+
 一个本地优先的工具集合，用来在 macOS 上把 Apple Photos / iCloud Photos 中的原图和原视频导出到本机。
 
-[English README](README.md) | [隐私说明](PRIVACY.md) | [MIT 许可证](LICENSE)
+[English README](README.md) | [隐私说明](PRIVACY.md) | [Release Notes](https://github.com/sb-baidu-886/icloud-photo-export-local/releases) | [MIT 许可证](LICENSE)
 
-## 这个仓库现在包含什么
+## 为什么要做这个项目
 
-它已经不只是一个单脚本，而是三种可用形态：
+Apple 给了用户不错的图形界面，但没有提供一个官方的一键 CLI，来做“可控、可续跑、完全本地”的照片导出。这个项目补上这一块，同时明确不依赖：
 
-1. 一个 Python CLI，用于本地相册导出、分批导出和整库快照导出
-2. 一个本地 stdio MCP server，可供 Codex 和 Claude Code 调用
-3. 一套给 Codex 和 Claude Code 用的 Skill / 命令包资产
+- 私有 iCloud API
+- 网页爬取
+- 无头浏览器自动化
+- 远程云端同步服务
 
-这三种形态都共享同一条底层路径：操作当前这台 Mac 上当前 `Photos` 照片库。
+整个流程都发生在本机，操作的是当前这台 Mac 上当前 `Photos` 照片库。
 
-## 为什么要做这个
+## 你会得到什么
 
-Apple 给了用户不错的图形界面，但没有提供一个官方的一键 CLI，来做“可控、可续跑、可审计”的本地导出。这个项目的定位，就是补上这一块，同时坚持：
+- 一个 Python CLI，用于相册导出、分批导出和整库快照导出
+- 一个给 Codex 和 Claude Code 使用的本地 stdio MCP server
+- 一套给 Codex 和 Claude Code 使用的 Skill / 命令资产
+- CLI、MCP、集成方式的中英双语文档
 
-- 不用私有 iCloud API
-- 不做网页爬取
-- 不依赖无头浏览器
-- 不引入远程云端同步服务
+## 先选使用方式
 
-这样项目更容易让别人看懂，也更适合个人备份、迁移、搬家这类场景。
+| 方式 | 适合谁 | 主要入口 |
+| --- | --- | --- |
+| Python CLI | 想直接在终端里用、想要交互式向导、想自己控制导出流程 | `icloud-photo-export-local` |
+| MCP server | 想让 Codex 或 Claude Code 帮你查相册、规划导出、触发导出 | `icloud-photo-export-local-mcp` |
+| Skills / commands | 想让代理天然理解这套安全工作流，并获得快捷命令 | `skills/codex/` 与 `skills/claude-code/` |
 
-## 兼容性
+## 快速安装
 
-- 仅支持 macOS
-- 必须有本机 `Photos`
-- 目标 iCloud 账号必须已经登录在 `Photos` 中
-- 需要给运行命令的终端或应用授权，让它可以控制 `Photos`
-
-如果开启了“优化 Mac 储存空间”，导出时 `Photos` 可能要先把原件从 iCloud 下载回来。
-
-## 快速开始
-
-### 只安装 Python CLI
+### 只装 CLI
 
 ```bash
 sh scripts/install.sh
@@ -50,67 +50,85 @@ icloud-photo-export-local
 sh scripts/setup-codex.sh
 ```
 
-这个脚本会安装：
-
-- CLI
-- 本地 MCP server
-- Codex skill
-- Codex MCP 注册
-
 ### 安装 Claude Code 集成
 
 ```bash
 sh scripts/setup-claude-code.sh
 ```
 
-这个脚本会安装：
-
-- CLI
-- 本地 MCP server
-- Claude skill
-- Claude 命令包
-- Claude MCP 注册
-
-### Codex 和 Claude Code 一起装
+### 全部一起装
 
 ```bash
 sh scripts/setup-all.sh
 ```
 
-## Python CLI 亮点
+## 常见工作流
 
-- 默认就是交互式向导
-- `doctor` 环境检查
-- 相册枚举与过滤
-- 单相册导出
-- 可续跑的相册分批导出
-- 可续跑的整库快照导出
-- 自动推荐输出路径，包括外置硬盘
-
-示例命令：
+### 先检查本机环境
 
 ```bash
 icloud-photo-export-local doctor
+```
+
+### 找相册
+
+```bash
+icloud-photo-export-local albums list
 icloud-photo-export-local albums list --match 2025
+```
+
+### 导出单个相册
+
+```bash
 icloud-photo-export-local albums export --album "2025-01"
+```
+
+### 分批可续跑导出
+
+```bash
 icloud-photo-export-local albums export --album "2025-01" --batch-size 100
 icloud-photo-export-local library export --batch-size 250
 ```
 
-完整 CLI 文档：
+## 为什么别人可以更放心地用
 
-- [docs/python-cli/README.md](docs/python-cli/README.md)
-- [docs/python-cli/README.zh-CN.md](docs/python-cli/README.zh-CN.md)
+- 默认就是本地优先
+- 工具本身不做 iCloud 直接登录
+- 没有内置遥测或分析
+- 不会把照片或媒体元数据上传到远端
+- 依赖的是本机 macOS `Photos` 自动化路径，而不是不透明的云端接口
 
-## MCP server 亮点
+完整隐私模型见 [PRIVACY.md](PRIVACY.md)。
 
-本地 MCP 命令是：
+## 兼容性
 
-```bash
-icloud-photo-export-local-mcp
-```
+- 仅支持 macOS
+- 必须有本机 `Photos`
+- 目标 iCloud 账号必须已经登录在 `Photos` 中
+- 需要给运行命令的终端或应用授权，让它可以控制 `Photos`
 
-它提供这些工具：
+如果启用了“优化 Mac 储存空间”，导出时 `Photos` 可能需要先把原件从 iCloud 拉回本机。
+
+## 文档导航
+
+### 从这里开始
+
+- [Python CLI 文档](docs/python-cli/README.zh-CN.md)
+- [Python CLI 文档，English](docs/python-cli/README.md)
+- [MCP 文档](docs/mcp/README.zh-CN.md)
+- [MCP 文档，English](docs/mcp/README.md)
+- [集成文档](docs/integrations/README.zh-CN.md)
+- [集成文档，English](docs/integrations/README.md)
+
+### 仓库里的集成资产
+
+- [Codex skill](skills/codex/icloud-photo-export-local/SKILL.md)
+- [Claude Code skill](skills/claude-code/skills/icloud-photo-export-local/SKILL.md)
+- [Claude Code command pack](skills/claude-code/commands/icloud-photo-export-local)
+
+## 代理集成
+
+本地 MCP server 提供这些工具：
 
 - `doctor`
 - `albums_list`
@@ -126,39 +144,12 @@ codex mcp add icloud-photo-export-local -- ~/.local/bin/icloud-photo-export-loca
 claude mcp add --scope user icloud-photo-export-local -- ~/.local/bin/icloud-photo-export-local-mcp
 ```
 
-完整 MCP 文档：
-
-- [docs/mcp/README.md](docs/mcp/README.md)
-- [docs/mcp/README.zh-CN.md](docs/mcp/README.zh-CN.md)
-
-## Skills 与集成
-
-仓库中包含：
-
-- `skills/codex/` 下的 Codex skill 包
-- `skills/claude-code/skills/` 下的 Claude skill
-- `skills/claude-code/commands/` 下的 Claude 命令包
-
-Claude 命令包提供这些快捷入口：
+Claude Code 命令快捷入口包括：
 
 - `/icloud-photo-export-local:doctor`
 - `/icloud-photo-export-local:list-albums`
 - `/icloud-photo-export-local:export-album`
 - `/icloud-photo-export-local:library-snapshot`
-
-完整集成文档：
-
-- [docs/integrations/README.md](docs/integrations/README.md)
-- [docs/integrations/README.zh-CN.md](docs/integrations/README.zh-CN.md)
-
-## 安全与隐私
-
-- 这个工具操作的是当前这台 Mac 上当前打开的 Photos 照片库
-- 它不会直接登录 iCloud 网页
-- 它不包含内置遥测或分析
-- 它不会把照片或媒体元数据上传到远端服务
-
-完整隐私模型见 [PRIVACY.md](PRIVACY.md)。
 
 ## 开发
 
